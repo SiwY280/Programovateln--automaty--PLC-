@@ -391,7 +391,47 @@ END_PROGRAM
    - *Váš doplněný kód v ST:*
 ```pascal
 // Vložte váš kompletní program:
-...
+PROGRAM prgMain
+VAR
+    //di_HladinaDolni  : BOOL; // NC plovák – spodní hladina (log.1 = OK)
+    //di_HladinaPump   : BOOL; // NO plovák – zapínací hladina
+    //di_HladinaHavar  : BOOL; // NO plovák – havarijní přepad
+    //di_Porucha       : BOOL; // NC termistor (log.1 = bez poruchy)
+    //btn_Reset        : BOOL; // Ruční reset alarmu operátorem
+    //do_Cerpadlo      : BOOL; // Výstup stykače čerpadla
+    //do_Alarm         : BOOL; // Výstup majáku / sirény
+
+    b_PodminkaStart  : BOOL; // Pomocná proměnná – splnění všech podmínek spuštění
+    timer_TOF        : TOF;  // Zpoždění vypnutí čerpadla (10 s)
+END_VAR
+
+VAR RETAIN
+    b_HavarieDetekce : BOOL; // RETAIN – příznak havárie přepadu (přežije výpadek)
+END_VAR
+
+// === Doplňte implementaci logiky níže ===
+
+// 1. Reset havarijního příznaku operátorem:
+IF btn_Reset AND NOT di_HladinaHavar THEN
+    b_HavarieDetekce := FALSE;
+END_IF;
+
+// 2. Detekce havarijního přepadu nebo poruchy motoru:
+IF di_HladinaHavar THEN
+    b_HavarieDetekce := TRUE;
+END_IF;
+
+// 3. Podmínka pro spuštění čerpadla (všechny podmínky splněny):
+b_PodminkaStart := di_HladinaPump AND di_HladinaDolni AND di_Porucha;
+
+// 4. Řízení výstupu čerpadla přes časovač TOF (zpoždění vypnutí 10 s):
+timer_TOF(IN := b_PodminkaStart, PT := T#10s);
+do_Cerpadlo := timer_TOF.Q AND di_HladinaDolni AND di_Porucha;
+
+// 5. Aktivace alarmu:
+do_Alarm := b_HavarieDetekce OR NOT di_Porucha;
+
+END_PROGRAM
 ```
 
 3. **Ověření chování programu v simulátoru Mosaic (protokol o simulaci):**
